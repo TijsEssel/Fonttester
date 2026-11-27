@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WOFF2 Lettertype Tester</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.5rem;
+    }
+
+    p.subtitle {
+      margin: 0 0 1.5rem 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 0.4rem;
+    }
+
+    select, input[type="range"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    .size-control {
+      min-width: 150px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 0.75rem;
+      font-family: inherit;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      margin-bottom: 1.5rem;
+    }
+
+    .preview-box {
+      padding: 1.5rem;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #f1f5f9;
+      min-height: 140px;
+      font-size: 28px;
+      line-height: 1.4;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .css-output {
+      margin-top: 1.5rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 540px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>WOFF2 Lettertype Tester</h1>
+    <p class="subtitle">Kies een lokaal .woff2-lettertype uit de map <code>fonts/</code> en bekijk direct het resultaat.</p>
+
+    <div class="controls">
+      <div>
+        <label for="fontSelect">Lettertype (map: fonts/)</label>
+        <select id="fontSelect"></select>
+      </div>
+      <div class="size-control">
+        <label for="sizeRange">Grootte: <span id="sizeValue">28</span>px</label>
+        <input type="range" id="sizeRange" min="14" max="64" value="28" />
+      </div>
+    </div>
+
+    <label for="textInput">Jouw tekst</label>
+    <textarea id="textInput" placeholder="Typ hier een tekst om te testen...">Pa's wijze lynx bezag vroom het fikse aquaduct. 0123456789</textarea>
+
+    <label>Voorbeeldweergave</label>
+    <div id="preview" class="preview-box"></div>
+
+    <div class="css-output" id="cssSnippet"></div>
+  </div>
+
+  <script>
+    // Lijst met .woff2 bestanden in de map fonts/
+    // Voeg hier eenvoudig nieuwe bestandsnamen toe zodra je ze in fonts/ plaatst.
+    const fontFiles = [
+      { label: "Google Sans (Schreefloos)", file: "GoogleSans.woff2" },
+      { label: "Noto Serif (Met schreef)", file: "NotoSerif.woff2" },
+      { label: "Noto Sans Mono (Monospace)", file: "NotoSansMono.woff2" }
+    ];
+
+    const fontSelect = document.getElementById("fontSelect");
+    const textInput = document.getElementById("textInput");
+    const preview = document.getElementById("preview");
+    const sizeRange = document.getElementById("sizeRange");
+    const sizeValue = document.getElementById("sizeValue");
+    const cssSnippet = document.getElementById("cssSnippet");
+
+    // Dynamisch @font-face regels aanmaken en dropdown vullen
+    const styleEl = document.createElement("style");
+    let cssRules = "";
+
+    fontFiles.forEach((item, index) => {
+      const familyName = `CustomFont_${index}`;
+      cssRules += `
+@font-face {
+  font-family: "${familyName}";
+  src: url("fonts/${item.file}") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+`;
+      const option = document.createElement("option");
+      option.value = familyName;
+      option.dataset.file = item.file;
+      option.dataset.label = item.label;
+      option.textContent = `${item.label} (${item.file})`;
+      fontSelect.appendChild(option);
+    });
+
+    styleEl.textContent = cssRules;
+    document.head.appendChild(styleEl);
+
+    function updatePreview() {
+      const selectedOption = fontSelect.options[fontSelect.selectedIndex];
+      const familyName = selectedOption.value;
+      const fileName = selectedOption.dataset.file;
+      const cleanName = selectedOption.dataset.label.replace(/\s*\(.*?\)/g, "");
+
+      preview.style.fontFamily = `"${familyName}", sans-serif`;
+      preview.style.fontSize = `${sizeRange.value}px`;
+      preview.textContent = textInput.value || " ";
+      sizeValue.textContent = sizeRange.value;
+
+      cssSnippet.textContent = `@font-face {
+  font-family: "${cleanName}";
+  src: url("fonts/${fileName}") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}`;
+    }
+
+    fontSelect.addEventListener("change", updatePreview);
+    textInput.addEventListener("input", updatePreview);
+    sizeRange.addEventListener("input", updatePreview);
+
+    updatePreview();
+  </script>
+</body>
+</html>
